@@ -1,0 +1,332 @@
+{
+  "sessions": [
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.303,
+      "quiz_feedback": {
+        "IDS": "poor",
+        "BFS": "okay",
+        "Uniform Cost": "poor"
+      },
+      "incomplete_topics": [
+        "IDS"
+      ],
+      "created_at": "2026-04-28T15:07:57"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.57,
+      "quiz_feedback": {
+        "IDS": "okay",
+        "BFS": "okay",
+        "Uniform Cost": "okay"
+      },
+      "incomplete_topics": [
+        "IDS"
+      ],
+      "created_at": "2026-04-28T15:08:27"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.65,
+      "quiz_feedback": {
+        "IDS": "okay"
+      },
+      "incomplete_topics": [],
+      "created_at": "2026-04-28T21:31:39"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.65,
+      "quiz_feedback": {
+        "IDS": "okay"
+      },
+      "incomplete_topics": [],
+      "created_at": "2026-04-28T21:31:48"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.57,
+      "quiz_feedback": {
+        "IDS": "okay"
+      },
+      "incomplete_topics": [
+        "IDS"
+      ],
+      "created_at": "2026-04-28T21:31:56"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.65,
+      "quiz_feedback": {
+        "IDS": "okay"
+      },
+      "incomplete_topics": [],
+      "created_at": "2026-04-28T21:32:02"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.57,
+      "quiz_feedback": {
+        "IDS": "okay"
+      },
+      "incomplete_topics": [
+        "IDS"
+      ],
+      "created_at": "2026-04-28T21:32:15"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "low",
+      "score": 0.09,
+      "quiz_feedback": {
+        "IDSq": "poor"
+      },
+      "incomplete_topics": [
+        "IDSq"
+      ],
+      "created_at": "2026-04-28T21:44:42"
+    },
+    {
+      "student_key": "rabeya hamood::ai",
+      "name": "Rabeya Hamood",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "high",
+      "score": 0.637,
+      "quiz_feedback": {
+        "IDS": "poor",
+        "BFS": "okay",
+        "DFS": "good",
+        "Uniform Cost": "okay"
+      },
+      "incomplete_topics": [
+        "Uniform Cost"
+      ],
+      "created_at": "2026-04-28T21:49:45"
+    },
+    {
+      "student_key": "rabeya::survey of ai",
+      "name": "Rabeya",
+      "subject": "Survey of AI",
+      "study_time": "evening",
+      "energy_level": "high",
+      "score": 0.25,
+      "quiz_feedback": {
+        "BFS": "poor",
+        "Depth first search": "poor"
+      },
+      "incomplete_topics": [
+        "BFS"
+      ],
+      "created_at": "2026-04-28T22:06:45"
+    },
+    {
+      "student_key": "rabeya::survey of ai",
+      "name": "Rabeya",
+      "subject": "Survey of AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.84,
+      "quiz_feedback": {
+        "BFS": "good",
+        "Depth first search": "good"
+      },
+      "incomplete_topics": [
+        "BFS",
+        "Depth first search"
+      ],
+      "created_at": "2026-04-28T22:07:32"
+    },
+    {
+      "student_key": "rabeya hamood::survey of ai",
+      "name": "Rabeya Hamood",
+      "subject": "Survey of AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.57,
+      "quiz_feedback": {
+        "IDS": "okay"
+      },
+      "incomplete_topics": [
+        "IDS"
+      ],
+      "created_at": "2026-04-28T22:10:05"
+    },
+    {
+      "student_key": "rabeya hamood::survey of ai",
+      "name": "Rabeya Hamood",
+      "subject": "Survey of AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.65,
+      "quiz_feedback": {
+        "IDS": "okay"
+      },
+      "incomplete_topics": [],
+      "created_at": "2026-04-28T22:13:59"
+    },
+    {
+      "student_key": "rabeya hamood::survey of ai",
+      "name": "Rabeya Hamood",
+      "subject": "Survey of AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.57,
+      "quiz_feedback": {
+        "IDS": "okay"
+      },
+      "incomplete_topics": [
+        "IDS"
+      ],
+      "created_at": "2026-04-28T22:20:17"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "high",
+      "score": 0.437,
+      "quiz_feedback": {
+        "IDS": "poor",
+        "BFS": "poor",
+        "Uniform cost": "poor",
+        "Propositional logic": "good"
+      },
+      "incomplete_topics": [
+        "IDS"
+      ],
+      "created_at": "2026-04-30T11:25:05"
+    },
+    {
+      "student_key": "rabeya::ai",
+      "name": "Rabeya",
+      "subject": "AI",
+      "study_time": "evening",
+      "energy_level": "medium",
+      "score": 0.25,
+      "quiz_feedback": {
+        "IDS": "poor",
+        "Uniform cost": "poor",
+        "BFS": "poor",
+        "Propositional logic": "poor"
+      },
+      "incomplete_topics": [],
+      "created_at": "2026-04-30T11:25:23"
+    },
+    {
+      "student_key": "shabnaj::survey of ai",
+      "name": "Shabnaj",
+      "subject": "Survey of AI",
+      "study_time": "morning",
+      "energy_level": "low",
+      "score": 0.277,
+      "quiz_feedback": {
+        "IDS": "poor",
+        "BFS": "poor",
+        "Unifirm cost": "good",
+        "Propositional logic": "poor"
+      },
+      "incomplete_topics": [
+        "IDS"
+      ],
+      "created_at": "2026-04-30T11:49:37"
+    },
+    {
+      "student_key": "shabnaj::survey of ai",
+      "name": "Shabnaj",
+      "subject": "Survey of AI",
+      "study_time": "morning",
+      "energy_level": "medium",
+      "score": 0.25,
+      "quiz_feedback": {
+        "Unifirm cost": "poor",
+        "IDS": "poor",
+        "BFS": "poor",
+        "Propositional logic": "poor"
+      },
+      "incomplete_topics": [],
+      "created_at": "2026-04-30T11:51:42"
+    },
+    {
+      "student_key": "shabnaj::survey of ai",
+      "name": "Shabnaj",
+      "subject": "Survey of AI",
+      "study_time": "morning",
+      "energy_level": "medium",
+      "score": 0.812,
+      "quiz_feedback": {
+        "Unifirm cost": "good",
+        "IDS": "good",
+        "BFS": "good",
+        "Propositional logic": "poor"
+      },
+      "incomplete_topics": [],
+      "created_at": "2026-04-30T11:51:59"
+    },
+    {
+      "student_key": "shabnaj::survey of ai",
+      "name": "Shabnaj",
+      "subject": "Survey of AI",
+      "study_time": "morning",
+      "energy_level": "medium",
+      "score": 0.812,
+      "quiz_feedback": {
+        "Unifirm cost": "good",
+        "IDS": "good",
+        "BFS": "good",
+        "Propositional logic": "poor"
+      },
+      "incomplete_topics": [],
+      "created_at": "2026-04-30T11:52:38"
+    },
+    {
+      "student_key": "rabeya::mathematics",
+      "name": "Rabeya",
+      "subject": "Mathematics",
+      "study_time": "evening",
+      "energy_level": "low",
+      "score": 0.09,
+      "quiz_feedback": {
+        "Addition": "poor",
+        "Subtraction": "poor"
+      },
+      "incomplete_topics": [
+        "Addition"
+      ],
+      "created_at": "2026-05-04T16:12:12"
+    }
+  ]
+}
