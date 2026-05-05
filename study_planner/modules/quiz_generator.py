@@ -49,6 +49,29 @@ TEMPLATES = {
     ],
 }
 
+PRACTICAL_TOPIC_QUESTIONS = [
+    (
+        r"\b(uninformed|blind)\b.*\bsearch\b",
+        "A robot must find a goal in a maze but has no heuristic estimate. What information would {topic} use to search, and what is one drawback of this approach?",
+    ),
+    (
+        r"\b(breadth\s*first|bfs)\b",
+        "A website crawler wants to find pages that are the fewest links away from the home page. How would {topic} explore the pages, and why can memory become a problem?",
+    ),
+    (
+        r"\b(depth\s*first|dfs)\b",
+        "A puzzle solver follows one possible path as far as it can before backtracking. How would {topic} behave in this situation, and what risk does it have?",
+    ),
+    (
+        r"\b(uniform\s*cost|ucs)\b",
+        "A delivery robot has routes with different travel costs. How would {topic} decide which path to expand next, and why can it find the lowest-cost solution?",
+    ),
+    (
+        r"\b(iterative\s*deepening|ids)\b",
+        "A search problem may be very deep, but memory is limited. How would {topic} combine depth-first and breadth-first ideas to search safely?",
+    ),
+]
+
 DIFFICULTY_LABELS = {
     "dont_know": ("Don't Know", "#8888ff"),
     "struggling": ("Struggling", "#e94560"),
@@ -156,6 +179,42 @@ def _template_questions(topic_name, difficulty, count):
     return [question.replace("{topic}", topic_name) for question in selected]
 
 
+def _practical_question(topic_name, difficulty, source_text=""):
+    topic_key = topic_name.lower()
+    for pattern, question in PRACTICAL_TOPIC_QUESTIONS:
+        if re.search(pattern, topic_key):
+            return question.replace("{topic}", topic_name)
+
+    note_terms = _keyword_terms(source_text, topic_name, max_terms=3)
+    note_hint = ""
+    if note_terms:
+        note_hint = f" Try to include one idea related to {', '.join(note_terms)}."
+
+    if difficulty in {"dont_know", "struggling"}:
+        return (
+            f"A student is stuck on {topic_name} while preparing for an AI exam. "
+            f"Explain how the idea works in a practical example and name one common mistake to avoid."
+            f"{note_hint}"
+        )
+
+    return (
+        f"Imagine you are choosing whether to use {topic_name} in a real AI system. "
+        f"Describe one situation where it fits, how it would be applied, and one limitation."
+        f"{note_hint}"
+    )
+
+
+def _add_unique_questions(target, candidates, limit):
+    seen = {question.strip().lower() for question in target}
+    for question in candidates:
+        normalized = question.strip().lower()
+        if question and normalized not in seen:
+            target.append(question)
+            seen.add(normalized)
+        if len(target) >= limit:
+            break
+
+
 def _config_value(name, default=""):
     env_value = os.getenv(name)
     if env_value:
@@ -196,12 +255,17 @@ def _extract_response_text(response_data):
 def _normalize_llm_quiz(topics, llm_data, num_questions_per_topic):
     requested_topics = {topic["name"]: topic for topic in topics}
     generated = {}
+    used_questions = set()
 
     for item in llm_data.get("topics", []):
         topic_name = str(item.get("topic", "")).strip()
         question = str(item.get("question", "")).strip()
+        normalized_question = question.lower()
+        if normalized_question in used_questions:
+            return []
         if topic_name in requested_topics and question:
             generated[topic_name] = question
+            used_questions.add(normalized_question)
 
     quiz = []
     for topic in topics:
@@ -317,21 +381,25 @@ def _fallback_generate_quiz(topics, num_questions_per_topic=3, source_text=""):
     for topic in topics:
         topic_name = topic["name"]
         difficulty = topic["difficulty"]
+        questions = [
+            _practical_question(topic_name, difficulty, source_text)
+        ]
 
-        questions = _material_questions(
-            topic_name,
-            difficulty,
-            source_text,
+        _add_unique_questions(
+            questions,
+            _material_questions(topic_name, difficulty, source_text, num_questions_per_topic),
             num_questions_per_topic,
         )
 
         if len(questions) < num_questions_per_topic:
-            questions.extend(
+            _add_unique_questions(
+                questions,
                 _template_questions(
                     topic_name,
                     difficulty,
                     num_questions_per_topic - len(questions),
-                )
+                ),
+                num_questions_per_topic,
             )
 
         quiz.append({

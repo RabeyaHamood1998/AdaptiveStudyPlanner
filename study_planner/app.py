@@ -268,6 +268,136 @@ def build_schedule_html(schedule, error=None):
     return schedule_html
 
 
+def build_split_schedule_sections(schedule, error=None):
+    full_schedule = schedule or []
+    today_schedule = full_schedule[:1]
+    today_schedule_html = build_schedule_html(today_schedule, error)
+
+    remaining_schedule_html = ""
+    if not error and len(full_schedule) > 1:
+        remaining_schedule_html = f"""
+        <div class='section-title'>Remaining Plan</div>
+        {build_schedule_html(full_schedule[1:])}
+        """
+
+    return today_schedule_html, remaining_schedule_html
+
+
+def order_topics_by_schedule(topics, schedule):
+    topic_lookup = {topic.get("name"): topic for topic in topics}
+    ordered_names = []
+
+    for day in schedule or []:
+        for task in day.get("tasks", []):
+            topic_name = task.get("topic")
+            if topic_name in topic_lookup and topic_name not in ordered_names:
+                ordered_names.append(topic_name)
+
+    ordered_topics = [topic_lookup[name] for name in ordered_names]
+    ordered_topics.extend(
+        topic for topic in topics
+        if topic.get("name") not in ordered_names
+    )
+    return ordered_topics
+
+
+def deadline_days_until(deadline_date):
+    if not deadline_date:
+        return None
+
+    try:
+        deadline = datetime.strptime(deadline_date, "%Y-%m-%d").replace(
+            hour=0,
+            minute=0,
+            second=0,
+            microsecond=0,
+        )
+    except (TypeError, ValueError):
+        return None
+
+    today = datetime.today().replace(hour=0, minute=0, second=0, microsecond=0)
+    return (deadline - today).days
+
+
+def deadline_event_name(deadline_type):
+    if deadline_type == "assignment":
+        return "assignment"
+    if deadline_type == "quiz":
+        return "quiz"
+    if deadline_type == "exam":
+        return "exam"
+    return "deadline"
+
+
+def deadline_event_phrase(deadline_type):
+    event_name = deadline_event_name(deadline_type)
+    if deadline_type == "assignment":
+        return "assignment is due"
+    return f"{event_name} is"
+
+
+def is_final_deadline_stretch(deadline_date):
+    days_until = deadline_days_until(deadline_date)
+    return days_until is not None and days_until <= 1
+
+
+def build_deadline_sendoff(deadline_type, deadline_date, subject=None):
+    days_until = deadline_days_until(deadline_date)
+    if days_until is None or days_until > 1:
+        return ""
+
+    event_name = deadline_event_name(deadline_type)
+    event_phrase = deadline_event_phrase(deadline_type)
+    subject_line = f" for {escape(str(subject))}" if subject else ""
+
+    if days_until == 1:
+        badge = "Final Stretch"
+        title = f"Your {event_phrase} tomorrow"
+        body = (
+            f"This is the last lap{subject_line}. Keep today light and sharp: review the plan, "
+            "try one quick quiz, then let your brain rest. Good luck!"
+        )
+    elif days_until == 0:
+        badge = "Go Time"
+        title = f"Your {event_phrase} today"
+        body = (
+            f"No more rebuilding needed{subject_line}. Take a breath, trust the work, "
+            "and go show what you know. Good luck!"
+        )
+    else:
+        badge = "Wrap Up"
+        title = f"This {event_name} deadline has passed"
+        body = "Mark the plan done when you are ready, then start a fresh plan for the next mission."
+
+    return f"""
+    <div style='padding:18px; margin-top:14px;
+                background:linear-gradient(135deg,rgba(255,165,0,0.16),rgba(233,69,96,0.14));
+                border:1px solid rgba(255,255,255,0.14); border-radius:14px;'>
+        <div style='color:#ffa500; font-size:11px; font-weight:700;
+                    text-transform:uppercase; letter-spacing:1.4px; margin-bottom:8px;'>
+            {badge}
+        </div>
+        <h2 style='color:#fff; font-size:20px; line-height:1.3; margin-bottom:8px;'>
+            {title}
+        </h2>
+        <p style='color:rgba(255,255,255,0.72); font-size:13px; line-height:1.6;'>
+            {body}
+        </p>
+    </div>"""
+
+
+def build_finish_line_section(deadline_type, done_form):
+    event_name = deadline_event_name(deadline_type)
+    completion_word = "submitted" if deadline_type == "assignment" else "finished"
+
+    return f"""
+    <div class='section-title'>Finish Line</div>
+    <p style='color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px; line-height:1.6;'>
+        No more adaptive rebuilds for this {event_name}. After it is {completion_word}, mark this plan done.
+    </p>
+    {done_form}"""
+
+
 def build_done_form(name, subject, plan_id=None):
     return f"""
     <form action='/done' method='POST' style='margin-top:14px;'>
@@ -299,21 +429,34 @@ def render_plan_page(plan, title="Today's Plan"):
         study_time        = plan.get("study_time", "evening")
     )
     full_schedule = schedule or []
-    today_schedule = full_schedule[:1]
-    schedule_html = build_schedule_html(today_schedule, error)
-    remaining_schedule_html = ""
-    if not error and len(full_schedule) > 1:
-        remaining_schedule_html = f"""
-        <div class='section-title'>Remaining Plan</div>
-        {build_schedule_html(full_schedule[1:])}
-        """
+    schedule_html, remaining_schedule_html = build_split_schedule_sections(
+        full_schedule,
+        error,
+    )
 
     plan["schedule"] = full_schedule
     save_plan(plan)
 
+    final_stretch = is_final_deadline_stretch(plan.get("deadline_date"))
+    final_sendoff_html = build_deadline_sendoff(
+        plan.get("deadline_type"),
+        plan.get("deadline_date"),
+        plan.get("subject"),
+    )
+
     quiz_link = build_quiz_link(plan["id"])
-    adapt_link = build_adapt_link(plan["id"])
+    adapt_link = "" if final_stretch else build_adapt_link(plan["id"])
     done_form = build_done_form(plan["name"], plan["subject"], plan["id"])
+    if final_stretch:
+        update_section_html = build_finish_line_section(plan.get("deadline_type"), done_form)
+    else:
+        update_section_html = f"""
+        <div class='section-title'>Update If Needed</div>
+        <p style='color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px;'>
+            If you did not finish or your day changed, open the adaptive update page.
+        </p>
+        {adapt_link}
+        {done_form}"""
 
     return f"""
     <!DOCTYPE html>
@@ -375,6 +518,7 @@ def render_plan_page(plan, title="Today's Plan"):
         <div class='section-title'>Plan For Today</div>
         {schedule_html}
         {remaining_schedule_html}
+        {final_sendoff_html}
 
         <div class='divider'></div>
 
@@ -386,12 +530,7 @@ def render_plan_page(plan, title="Today's Plan"):
 
         <div class='divider'></div>
 
-        <div class='section-title'>Update If Needed</div>
-        <p style='color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px;'>
-            If you did not finish or your day changed, open the adaptive update page.
-        </p>
-        {adapt_link}
-        {done_form}
+        {update_section_html}
 
         <a href='/' class='back-btn'>Back Home</a>
     </div>
@@ -425,6 +564,77 @@ def resume_plan(plan_id):
 
 
 def render_adapt_page(plan):
+    final_sendoff_html = build_deadline_sendoff(
+        plan.get("deadline_type"),
+        plan.get("deadline_date"),
+        plan.get("subject"),
+    )
+    if final_sendoff_html:
+        done_form = build_done_form(plan["name"], plan["subject"], plan["id"])
+        finish_line_html = build_finish_line_section(plan.get("deadline_type"), done_form)
+
+        return f"""
+        <!DOCTYPE html>
+        <html lang='en'>
+        <head>
+            <meta charset='UTF-8'>
+            <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+            <title>Final Stretch - Study Planner</title>
+            <style>
+                * {{ box-sizing:border-box; margin:0; padding:0; }}
+                body {{
+                    font-family:'Segoe UI', Arial, sans-serif;
+                    min-height:100vh;
+                    background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);
+                    display:flex; align-items:flex-start;
+                    justify-content:center; padding:40px 20px;
+                }}
+                .card {{
+                    background:rgba(255,255,255,0.05);
+                    border:1px solid rgba(255,255,255,0.1);
+                    border-radius:20px; padding:40px;
+                    width:100%; max-width:580px;
+                    box-shadow:0 25px 50px rgba(0,0,0,0.4);
+                }}
+                .section-title {{
+                    font-size:11px; font-weight:600;
+                    text-transform:uppercase; letter-spacing:1.5px;
+                    color:#e94560; margin:24px 0 12px;
+                }}
+                .divider {{
+                    height:1px; background:rgba(255,255,255,0.07); margin:20px 0;
+                }}
+                .back-btn {{
+                    display:inline-block; margin-top:20px;
+                    padding:12px 24px;
+                    background:rgba(255,255,255,0.07);
+                    border:1px solid rgba(255,255,255,0.12);
+                    border-radius:10px; color:rgba(255,255,255,0.7);
+                    text-decoration:none; font-size:14px;
+                }}
+                .back-btn:hover {{ background:rgba(255,255,255,0.12); color:#fff; }}
+            </style>
+        </head>
+        <body>
+        <div class='card'>
+            <div style='text-align:center; margin-bottom:28px;'>
+                <h1 style='color:#fff; font-size:24px; margin-bottom:6px;'>Final Stretch</h1>
+                <p style='color:rgba(255,255,255,0.45); font-size:13px;'>
+                    {html_attr(plan["name"])} - {html_attr(plan["subject"])}
+                </p>
+            </div>
+
+            {final_sendoff_html}
+
+            <div class='divider'></div>
+            {finish_line_html}
+
+            <a href='/plan/{html_attr(plan["id"])}' class='back-btn'>Back To Plan</a>
+        </div>
+        </body>
+        </html>
+        """
+
     topic_quiz_selects, topic_checkboxes = build_feedback_inputs(
         plan["topics"],
         selected_feedback=plan.get("last_quiz_feedback", {}),
@@ -1109,6 +1319,11 @@ def predict():
         </div>"""
 
     # ── Build Quiz HTML ──
+    schedule_html, remaining_schedule_html = build_split_schedule_sections(
+        schedule,
+        error,
+    )
+
     quiz_html = ""
     for q in quiz:
         diff_label, diff_color = DIFFICULTY_LABELS.get(q["difficulty"], ("", "#fff"))
@@ -1159,8 +1374,21 @@ def predict():
             <span style='color:rgba(255,255,255,0.75); font-size:13px;'>{t['name']}</span>
         </label>"""
 
-    adapt_link = build_adapt_link(plan_id)
+    final_stretch = is_final_deadline_stretch(deadline_date)
+    final_sendoff_html = build_deadline_sendoff(deadline_type, deadline_date, subject)
+    adapt_link = "" if final_stretch else build_adapt_link(plan_id)
     quiz_link = build_quiz_link(plan_id)
+    done_form = build_done_form(name, subject, plan_id)
+    if final_stretch:
+        session_update_html = build_finish_line_section(deadline_type, done_form)
+    else:
+        session_update_html = f"""
+        <div class='section-title'>End of Session Feedback</div>
+        <p style='color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px;'>
+            When you are ready to update, click Adapt My Plan to open the adaptive update page.
+        </p>
+
+        {adapt_link}"""
 
     return f"""
     <!DOCTYPE html>
@@ -1297,8 +1525,10 @@ def predict():
         <div class='divider'></div>
 
         <!-- Schedule -->
-        <div class='section-title'>📅 Your Study Plan — {subject}</div>
+        <div class='section-title'>Plan For Today</div>
         {schedule_html}
+        {remaining_schedule_html}
+        {final_sendoff_html}
 
         <div class='divider'></div>
 
@@ -1312,12 +1542,7 @@ def predict():
         <div class='divider'></div>
 
         <!-- Feedback Form -->
-        <div class='section-title'>🔄 End of Session Feedback</div>
-        <p style='color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px;'>
-            When you are ready to update, click Adapt My Plan to open the adaptive update page.
-        </p>
-
-        {adapt_link}
+        {session_update_html}
         <div style='display:none;'>
         <button type='button'
                 onclick="document.getElementById('adaptive-feedback-panel').style.display='block';
@@ -1506,7 +1731,10 @@ def feedback():
         adaptive_schedule = None
         schedule_error = "Missing deadline data, so the remaining plan could not be rebuilt."
 
-    schedule_html = build_schedule_html(adaptive_schedule, schedule_error)
+    schedule_html, remaining_schedule_html = build_split_schedule_sections(
+        adaptive_schedule,
+        schedule_error,
+    )
     if saved_plan:
         saved_plan.update({
             "topics": updated_topics,
@@ -1517,19 +1745,13 @@ def feedback():
             "study_time": recommended_time,
             "adaptive_profile": adaptive_profile,
             "schedule": adaptive_schedule or [],
+            "last_quiz_feedback": quiz_feedback,
         })
         save_plan(saved_plan)
 
     # ── Build HTML ──
-    diff_colors = {
-        "good": "#00c864", "okay": "#ffa500",
-        "struggling": "#e94560", "dont_know": "#8888ff"
-    }
-    diff_labels = {
-        "good": "Good", "okay": "Okay",
-        "struggling": "Struggling", "dont_know": "Don't Know"
-    }
-
+    final_stretch = is_final_deadline_stretch(deadline_date)
+    final_sendoff_html = build_deadline_sendoff(deadline_type, deadline_date, subject)
     focus_topic = updated_topics[0]["name"] if updated_topics else subject
     energy_mode = {
         "high": "Power mode",
@@ -1565,39 +1787,27 @@ def feedback():
         </div>
     </div>"""
 
-    updated_topics_html = ""
-    for t in updated_topics:
-        color = diff_colors.get(t["difficulty"], "#fff")
-        label = diff_labels.get(t["difficulty"], t["difficulty"])
-        updated_topics_html += f"""
-        <div style='display:flex; justify-content:space-between; align-items:center;
-                    padding:8px 12px; background:rgba(255,255,255,0.04);
-                    border-radius:8px; margin-bottom:6px;'>
-            <span style='color:#fff; font-size:14px;'>{t['name']}</span>
-            <span style='color:{color}; font-size:12px; font-weight:600;
-                         padding:3px 10px; background:rgba(255,255,255,0.06);
-                         border-radius:20px;'>{label}</span>
-        </div>"""
-
-    ongoing_feedback_form = build_ongoing_feedback_form(
-        name              = name,
-        subject           = subject,
-        topics            = updated_topics,
-        hours_per_day     = hours_per_day,
-        deadline_type     = deadline_type,
-        deadline_date     = deadline_date,
-        risk              = risk,
-        study_time        = recommended_time,
-        plan_id           = saved_plan["id"] if saved_plan else None
-    )
-
     done_form = build_done_form(
         name,
         subject,
         saved_plan["id"] if saved_plan else None
     )
-    adapt_link = build_adapt_link(saved_plan["id"]) if saved_plan else ""
+    adapt_link = (
+        build_adapt_link(saved_plan["id"])
+        if saved_plan and not final_stretch
+        else ""
+    )
     quiz_link = build_quiz_link(saved_plan["id"]) if saved_plan else ""
+    if final_stretch:
+        after_session_html = build_finish_line_section(deadline_type, done_form)
+    else:
+        after_session_html = f"""
+        <div class='section-title'>After This Session</div>
+        <p style='color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px;'>
+            Keep updating this same plan after each study session. It will continue adapting until you mark it done.
+        </p>
+        {adapt_link}
+        {done_form}"""
 
     return f"""
     <!DOCTYPE html>
@@ -1657,17 +1867,14 @@ def feedback():
 
         <div class='divider'></div>
 
-        <div class='section-title'>Updated Topic Priorities</div>
-        {updated_topics_html}
-
-        <div class='divider'></div>
-
-        <div class='section-title'>Adaptive Plan For Your Next Session</div>
+        <div class='section-title'>Plan For Today</div>
         <p style='color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px;'>
             Daily target: {adaptive_hours_label} during {recommended_time_label}. The plan now reflects your quiz results,
             unfinished topics, energy level, study-time pattern, and deadline.
         </p>
         {schedule_html}
+        {remaining_schedule_html}
+        {final_sendoff_html}
 
         <div class='divider'></div>
 
@@ -1679,12 +1886,7 @@ def feedback():
 
         <div class='divider'></div>
 
-        <div class='section-title'>After This Session</div>
-        <p style='color:rgba(255,255,255,0.4); font-size:13px; margin-bottom:16px;'>
-            Keep updating this same plan after each study session. It will continue adapting until you mark it done.
-        </p>
-        {adapt_link}
-        {done_form}
+        {after_session_html}
 
         <a href='/' class='back-btn'>← Start a New Plan</a>
 
